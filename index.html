@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <title>MATRIVSA · Registro de Herramientas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- PWA -->
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <!-- Estilos -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+  <!-- Librerías -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --brand:#1e3a8a; --brand-2:#2563eb; --soft:#f8fafc; --muted:#64748b; --radius:14px;
+      --bg: #f3f6fb; --fg: #0f172a; --panel:#fff; --border:#e5e7eb; --thead:#f1f5f9;
+    }
+    [data-theme="dark"]{
+      --bg:#0b1220; --fg:#e5e7eb; --panel:#0f172a; --border:#1f2937; --thead:#111827;
+      --soft:#0b1220; --muted:#9aa4b2; --brand:#93c5fd; --brand-2:#60a5fa;
+    }
+    body{background:linear-gradient(180deg,var(--bg) 0%, #eef2f7 100%); color:var(--fg);}
+    .appbar{background:var(--panel); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:1000;}
+    .brand{display:flex; align-items:center; gap:.75rem; font-weight:700; color:var(--brand); letter-spacing:.2px;}
+    .brand img{width:36px; height:36px; object-fit:contain; border-radius:6px; background:#fff;}
+    .hero{background:linear-gradient(90deg, rgba(30,58,138,.95), rgba(37,99,235,.85)); color:#fff; border-radius:var(--radius); padding:1.25rem 1.5rem; box-shadow:0 10px 24px rgba(2,6,23,.06);}
+    .card-slim{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); box-shadow:0 6px 16px rgba(2,6,23,.05);}
+    .section-title{font-weight:700; color:var(--fg); display:flex; align-items:center; gap:.5rem; margin-bottom:1rem;}
+    .section-title i{color:var(--brand-2);}
+    .btn-brand{background:var(--brand-2); color:#fff;}
+    .btn-brand:hover{background:#1d4ed8; color:#fff;}
+    .toolbar .btn{border-radius:10px;}
+    .logo-box{width:120px;height:120px;border:1px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--soft)}
+    .logo-box img{max-width:100%;max-height:100%;object-fit:contain}
+    .table> :not(caption)>*>*{vertical-align:middle;}
+    .table thead th{background:var(--thead); color:var(--fg); font-weight:700;}
+    .table tbody tr:hover{background:rgba(100,116,139,.08);}
+    .badge-soft{background:#eef2ff; color:#3730a3; font-weight:600;}
+    .search-input{padding-left:2.3rem;}
+    .search-icon{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:#94a3b8;}
+    .stat{display:flex;align-items:center;gap:.5rem;color:#475569}
+    [data-theme="dark"] .stat{color:#94a3b8}
+    .stat strong{color:var(--fg);}
+    .footer-note{color:var(--muted);font-size:.85rem}
+    .scanner-active { background: #000; }
+    .thumb { width:38px; height:38px; object-fit:cover; border-radius:6px; border:1px solid var(--border); }
+    .chip { border:1px solid var(--border); border-radius:999px; padding:.15rem .5rem; font-size:.8rem; }
+    canvas.sig { background:#fff; border:1px dashed var(--border); border-radius:10px; width:100%; height:180px; }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <div class="appbar py-2">
+    <div class="container-xxl d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="brand">
+        <img id="navLogo" alt="Logo MATRIVSA">
+        <span>MATRIVSA · Registro de Herramientas</span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <!-- Selector de servicio -->
+        <div class="input-group">
+          <label class="input-group-text"><i class="fa-solid fa-folder-tree"></i></label>
+          <select id="selServicio" class="form-select" style="min-width:240px"></select>
+          <button class="btn btn-outline-secondary" id="btnNuevoSrv" title="Nuevo servicio"><i class="fa-solid fa-plus"></i></button>
+          <button class="btn btn-outline-success" id="btnGuardarSrv" title="Guardar"><i class="fa-regular fa-floppy-disk"></i></button>
+          <button class="btn btn-outline-warning" id="btnGuardarComo" title="Guardar como..."><i class="fa-regular fa-copy"></i></button>
+          <button class="btn btn-outline-danger" id="btnEliminarSrv" title="Eliminar servicio"><i class="fa-regular fa-trash-can"></i></button>
+        </div>
+
+        <!-- Tema -->
+        <button class="btn btn-outline-dark" id="btnTema" title="Modo oscuro/claro"><i class="fa-solid fa-moon"></i></button>
+
+        <!-- Acciones generales -->
+        <div class="d-none d-md-flex align-items-center gap-2 toolbar">
+          <button class="btn btn-outline-secondary" onclick="exportarCSV()"><i class="fa-solid fa-file-csv me-2"></i>CSV</button>
+          <button class="btn btn-outline-primary" onclick="exportarXML()"><i class="fa-solid fa-code me-2"></i>XML</button>
+          <button class="btn btn-outline-primary" onclick="exportarXMLServicio()"><i class="fa-solid fa-tag me-2"></i>XML del servicio</button>
+          <button class="btn btn-outline-secondary" onclick="exportarJSONServicio()"><i class="fa-solid fa-brackets-curly me-2"></i>JSON</button>
+          <button class="btn btn-outline-info" onclick="compartirServicio()"><i class="fa-solid fa-share-nodes me-2"></i>Compartir</button>
+          <button class="btn btn-brand" onclick="exportarPDF()"><i class="fa-solid fa-file-pdf me-2"></i>PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="container-xxl my-4">
+
+    <!-- Hero -->
+    <div class="hero mb-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between w-100">
+        <div>
+          <h4 class="mb-1">Registro maestro de equipos y herramientas</h4>
+          <small>Servicios múltiples, QR, firma digital, exportación a PDF/CSV/XML/JSON y funcionamiento offline.</small>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="stat"><i class="fa-regular fa-square-check"></i> <span>Total registros: <strong id="statTotal">0</strong></span></div>
+          <div class="stat"><i class="fa-solid fa-boxes-stacked"></i> <span>Cant. acumulada: <strong id="statSum">0</strong></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Encabezado + Logo -->
+    <div class="card-slim p-3 mb-4">
+      <div class="section-title"><i class="fa-regular fa-id-card"></i> Datos del reporte</div>
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-3">
+          <label class="form-label">Nombre</label>
+          <input id="repNombre" class="form-control" placeholder="Quien realiza">
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label">Empresa</label>
+          <input id="repEmpresa" class="form-control" value="MATRIVSA S.A. de C.V.">
+        </div>
+        <div class="col-lg-4">
+          <label class="form-label">Dirección</label>
+          <input id="repDireccion" class="form-control" placeholder="Dirección del trabajo">
+        </div>
+        <div class="col-lg-2">
+          <label class="form-label">Fecha</label>
+          <input id="repFecha" type="date" class="form-control">
+        </div>
+
+        <div class="col-lg-3">
+          <label class="form-label">Revisó</label>
+          <input id="repReviso" class="form-control" placeholder="Nombre de quien revisó">
+        </div>
+        <div class="col-lg-3">
+          <label class="form-label">Autorizó</label>
+          <input id="repAutorizo" class="form-control" placeholder="Nombre de quien autorizó">
+        </div>
+
+        <div class="col-lg-6">
+          <label class="form-label">Nombre del servicio</label>
+          <input id="repServicio" class="form-control" placeholder="Ej. Parque Solar Terranova · Centro de Transformación P-18">
+          <div class="form-text">Se usa para nombrar archivos, guardar servicio y al exportar XML/JSON/QR.</div>
+        </div>
+
+        <div class="col-lg-6">
+          <label class="form-label">Observaciones / Notas</label>
+          <textarea id="repNotas" rows="2" class="form-control" placeholder="Notas generales del servicio o mantenimiento"></textarea>
+        </div>
+
+        <div class="col-lg-3">
+          <label class="form-label">Logo (PNG/JPG)</label>
+          <div class="logo-box mb-2"><img id="logoPreview" alt="Logo"></div>
+          <div class="d-grid d-md-flex gap-2">
+            <button class="btn btn-outline-info" onclick="document.getElementById('logoInput').click()"><i class="fa-regular fa-image me-2"></i>Cargar logo</button>
+            <button class="btn btn-outline-secondary" onclick="limpiarLogo()"><i class="fa-solid fa-ban me-2"></i>Quitar</button>
+          </div>
+          <input id="logoInput" type="file" accept="image/png,image/jpeg" hidden>
+          <div class="form-text">Se previsualiza y se incluye en el PDF.</div>
+        </div>
+
+        <div class="col-lg-6">
+          <label class="form-label">Firma del responsable (dibuja con el dedo)</label>
+          <canvas id="sigCanvas" class="sig" height="180"></canvas>
+          <div class="d-flex gap-2 mt-2">
+            <button class="btn btn-outline-secondary btn-sm" onclick="limpiarFirma()"><i class="fa-solid fa-eraser me-1"></i>Limpiar firma</button>
+            <span class="chip">Se incluirá en el PDF</span>
+          </div>
+        </div>
+
+        <div class="col-lg-3 text-end ms-auto">
+          <div class="d-grid d-md-inline-flex gap-2">
+            <button class="btn btn-outline-success" onclick="guardarEncabezado()"><i class="fa-regular fa-floppy-disk me-2"></i>Guardar encabezado</button>
+            <button class="btn btn-outline-danger" onclick="limpiarEncabezado()"><i class="fa-solid fa-eraser me-2"></i>Limpiar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nuevo registro -->
+    <div class="card-slim p-3 mb-4">
+      <div class="section-title"><i class="fa-solid fa-plus-circle"></i> Nuevo registro</div>
+      <form id="formulario" class="row g-3">
+        <div class="col-md-3"><label class="form-label">Nombre</label><input name="nombre" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Marca</label><input name="marca" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Modelo</label><input name="modelo" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">Núm. de serie</label><input name="serie" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label">Color</label><input name="color" class="form-control"></div>
+        <div class="col-md-2"><label class="form-label">Cantidad</label><input name="cantidad" type="number" min="1" step="1" value="1" class="form-control" required></div>
+        <div class="col-md-2">
+          <label class="form-label">Categoría</label>
+          <select name="categoria" class="form-select">
+            <option>Eléctrica</option><option>Manual</option><option>Medición</option><option>Otro</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Estado</label>
+          <select name="estado" class="form-select">
+            <option>Disponible</option><option>Prestado</option><option>Reparación</option>
+          </select>
+        </div>
+        <div class="col-md-12 col-lg-3">
+          <label class="form-label">Foto (opcional)</label>
+          <input name="foto" type="file" accept="image/*" class="form-control">
+        </div>
+        <div class="col-md-3 align-self-end">
+          <button class="btn btn-brand w-100"><i class="fa-solid fa-qrcode me-2"></i>Registrar y generar QR</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- QR & Scanner -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="card-slim p-3 h-100">
+          <div class="section-title"><i class="fa-solid fa-qrcode"></i> Código QR generado (equipo o servicio)</div>
+          <div id="qrcode" class="d-flex align-items-center justify-content-center" style="min-height:160px"></div>
+          <div class="text-center d-flex gap-2 justify-content-center">
+            <button id="descargarQR" class="btn btn-outline-secondary d-none"><i class="fa-solid fa-download me-2"></i>Descargar QR</button>
+            <button id="qrServicio" class="btn btn-outline-primary"><i class="fa-solid fa-qrcode me-2"></i>QR del servicio</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card-slim p-3 h-100">
+          <div class="section-title"><i class="fa-solid fa-camera"></i> Escáner QR</div>
+          <div class="d-flex gap-2 mb-2">
+            <button class="btn btn-outline-success" onclick="iniciarEscaner()"><i class="fa-solid fa-play me-2"></i>Iniciar</button>
+            <button class="btn btn-outline-danger" onclick="detenerEscaner()"><i class="fa-solid fa-stop me-2"></i>Detener</button>
+          </div>
+          <div id="reader" style="width:320px;max-width:100%"></div>
+          <hr>
+          <label class="form-label">Registro/Servicio manual desde QR (pega el JSON):</label>
+          <div class="input-group">
+            <input id="qrManual" class="form-control" placeholder='{"equipos":[...],"encabezado":{...}} o equipo {"nombre":"..."}'>
+            <button class="btn btn-outline-primary" onclick="registrarDesdeQRManual()"><i class="fa-solid fa-upload me-2"></i>Registrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buscador + Acciones -->
+    <div class="card-slim p-3 mb-3">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-6 position-relative">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input id="busqueda" class="form-control search-input" placeholder="Buscar por cualquier campo...">
+        </div>
+        <div class="col-lg-6 text-lg-end">
+          <div class="d-grid d-md-inline-flex gap-2 toolbar">
+            <button class="btn btn-outline-secondary" onclick="exportarCSV()"><i class="fa-solid fa-file-csv me-2"></i>CSV</button>
+            <button class="btn btn-outline-primary" onclick="exportarXML()"><i class="fa-solid fa-code me-2"></i>XML</button>
+            <button class="btn btn-outline-primary" onclick="exportarXMLServicio()"><i class="fa-solid fa-tag me-2"></i>XML del servicio</button>
+            <button class="btn btn-outline-secondary" onclick="exportarJSONServicio()"><i class="fa-solid fa-brackets-curly me-2"></i>JSON</button>
+            <button class="btn btn-outline-info" onclick="document.getElementById('inputCSV').click()"><i class="fa-solid fa-file-import me-2"></i>Cargar CSV</button>
+            <button class="btn btn-outline-info" onclick="document.getElementById('inputXML').click()"><i class="fa-solid fa-file-import me-2"></i>Cargar XML</button>
+            <button class="btn btn-outline-info" onclick="document.getElementById('inputJSON').click()"><i class="fa-solid fa-file-import me-2"></i>Cargar JSON</button>
+            <div class="form-check d-inline-flex align-items-center ms-2">
+              <input class="form-check-input" type="checkbox" id="chkReemplazar">
+              <label class="form-check-label ms-1" for="chkReemplazar">Reemplazar lista al cargar</label>
+            </div>
+            <input id="inputCSV" type="file" accept=".csv,text/csv" hidden />
+            <input id="inputXML" type="file" accept=".xml" hidden />
+            <input id="inputJSON" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="card-slim p-3 mb-4">
+      <div class="section-title"><i class="fa-solid fa-chart-simple"></i> Dashboard</div>
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <canvas id="chartCat"></canvas>
+        </div>
+        <div class="col-lg-6">
+          <canvas id="chartEstado"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card-slim p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" id="tabla">
+          <thead>
+            <tr>
+              <th style="width:28px" class="text-center">#</th>
+              <th data-sort="nombre" class="sortable">Nombre <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="serie" class="sortable">Serie <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="color" class="sortable">Color <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="marca" class="sortable">Marca <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="cantidad" class="sortable text-end">Cant. <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="modelo" class="sortable">Modelo <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="categoria" class="sortable">Categoría <i class="fa-solid fa-sort ms-1"></i></th>
+              <th data-sort="estado" class="sortable">Estado <i class="fa-solid fa-sort ms-1"></i></th>
+              <th style="width:60px">Foto</th>
+              <th class="text-center" style="width:110px">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="p-2 px-3 d-flex justify-content-between align-items-center bg-light border-top">
+        <span class="footer-note">Consejo: haz clic en los encabezados para ordenar.</span>
+        <span class="badge rounded-pill text-bg-light">Mostrando <span id="statShown">0</span> de <span id="statAll">0</span></span>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- scripts -->
+  <script>
+    /* ===== PWA: registra Service Worker + auto-update ===== */
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").then(reg=>{
+          reg.addEventListener("updatefound", ()=>{
+            const newWorker = reg.installing;
+            newWorker?.addEventListener("statechange", ()=> {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                // Nueva versión lista
+                if (confirm("Hay una actualización disponible. ¿Actualizar ahora?")) {
+                  newWorker.postMessage({ type: "SKIP_WAITING" });
+                  location.reload();
+                }
+              }
+            });
+          });
+        }).catch(console.error);
+      });
+
+      navigator.serviceWorker.addEventListener("controllerchange", ()=> location.reload());
+    }
+
+    /* ===== Tema (oscuro/claro) ===== */
+    const THEME_KEY = "matrivsa_theme";
+    function setTheme(t){ document.documentElement.setAttribute("data-theme", t); localStorage.setItem(THEME_KEY,t); }
+    document.getElementById("btnTema").onclick = ()=> setTheme((localStorage.getItem(THEME_KEY)||"light")==="light"?"dark":"light");
+    setTheme(localStorage.getItem(THEME_KEY)||"light");
+
+    /* ===== Estado Base ===== */
+    let equipos = []; // del servicio actual
+    let serviciosIndex = []; // lista de {slug, nombre}
+    let servicioActual = null; // slug
+    const ENC_KEY = 'encabezado_info_v5'; // por servicio
+    const LOGO_KEY = 'encabezado_logo_dataurl';
+    let orden = { campo:'nombre', dir:'asc' };
+    let sigPad = { drawing:false, dataURL:"" };
+
+    /* ===== Utils ===== */
+    const $ = sel => document.querySelector(sel);
+    function descargarBlob(contenido,tipo,nombre){
+      const blob = new Blob([contenido], {type: tipo});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = nombre; a.click(); URL.revokeObjectURL(url);
+    }
+    function toInt(x){ const n = parseInt(x,10); return isNaN(n)?0:n; }
+    function slug(s){ return (s || 'servicio').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase(); }
+    function xmlEscape(s=''){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;'); }
+    function prettyXMLString(xml){
+      const lines = xml.replace(/>\s*</g,'>\n<').split('\n'); let pad = 0;
+      return lines.map(l=>{const line=l.trim();let indent=pad;if(/^<\//.test(line)) indent=Math.max(pad-1,0);
+        const out='  '.repeat(indent)+line;
+        if(/^<[^!?][^>]*[^\/]>$/.test(line) && !/^<.*<\/.*>$/.test(line)) pad++;
+        if(/^<\/.+>/.test(line)) pad=Math.max(pad-1,0); return out;}).join('\n');
+    }
+
+    /* ===== IndexedDB ===== */
+    const DB_NAME = "matrivsa-db-v2";
+    const STORE_SRV = "servicios"; // key: slug, value: {encabezado, equipos, firmaDataURL}
+    function idbOpen(){
+      return new Promise((ok,err)=>{
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = ()=>{ const db = r.result; if(!db.objectStoreNames.contains(STORE_SRV)) db.createObjectStore(STORE_SRV); };
+        r.onsuccess = ()=> ok(r.result);
+        r.onerror = ()=> err(r.error);
+      });
+    }
+    async function idbSet(store, key, value){
+      const db = await idbOpen();
+      return new Promise((ok,err)=>{
+        const tx = db.transaction(store, "readwrite");
+        tx.objectStore(store).put(value, key);
+        tx.oncomplete = ()=> ok();
+        tx.onerror = ()=> err(tx.error);
+      });
+    }
+    async function idbGet(store, key){
+      const db = await idbOpen();
+      return new Promise((ok,err)=>{
+        const tx = db.transaction(store, "readonly");
+        const req = tx.objectStore(store).get(key);
+        req.onsuccess = ()=> ok(req.result);
+        req.onerror = ()=> err(req.error);
+      });
+    }
+    async function idbDelete(store, key){
+      const db = await idbOpen();
+      return new Promise((ok,err)=>{
+        const tx = db.transaction(store, "readwrite");
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = ()=> ok();
+        tx.onerror = ()=> err(tx.error);
+      });
+    }
+    async function idbKeys(store){
+      const db = await idbOpen();
+      return new Promise((ok,err)=>{
+        const tx = db.transaction(store, "readonly");
+        const req = tx.objectStore(store).getAllKeys();
+        req.onsuccess = ()=> ok(req.result||[]);
+        req.onerror = ()=> err(req.error);
+      });
+    }
+
+    /* ===== Servicios (CRUD) ===== */
+    async function listarServicios(){
+      const keys = await idbKeys(STORE_SRV);
+      serviciosIndex = [];
+      for(const k of keys){
+        const srv = await idbGet(STORE_SRV, k);
+        serviciosIndex.push({slug:k, nombre: (srv?.encabezado?.repServicio)||k});
+      }
+      renderServiciosSelect();
+    }
+    function renderServiciosSelect(){
+      const sel = $("#selServicio");
+      sel.innerHTML = "";
+      const opt = document.createElement("option");
+      opt.value = ""; opt.textContent = "— Selecciona servicio —";
+      sel.appendChild(opt);
+      serviciosIndex.forEach(s=>{
+        const o = document.createElement("option");
+        o.value = s.slug; o.textContent = s.nombre;
+        sel.appendChild(o);
+      });
+      if(servicioActual){ sel.value = servicioActual; }
+    }
+    async function cargarServicio(sl){
+      const data = await idbGet(STORE_SRV, sl);
+      if(!data){ alert("Servicio no encontrado."); return; }
+      servicioActual = sl;
+      equipos = (data.equipos||[]).map(e=>({...e, cantidad:Number(e.cantidad||1)}));
+      // cargar encabezado
+      setEnc(data.encabezado||{});
+      // firma
+      if(data.firmaDataURL){ sigPad.dataURL = data.firmaDataURL; pintarFirmaDesdeDataURL(sigPad.dataURL); }
+      else { limpiarFirma(); }
+      localStorage.setItem("srv_last", servicioActual);
+      render(); dibujarCharts(); cargarLogoNav(); actualizarHeroStats();
+    }
+    function getEnc(){
+      const enc = {};
+      for (const id of ['repNombre','repEmpresa','repDireccion','repFecha','repReviso','repAutorizo','repNotas','repServicio']){
+        enc[id] = (document.getElementById(id).value||'').trim();
+      }
+      return enc;
+    }
+    function setEnc(enc){
+      for (const id of ['repNombre','repEmpresa','repDireccion','repFecha','repReviso','repAutorizo','repNotas','repServicio']){
+        document.getElementById(id).value = enc[id]||'';
+      }
+    }
+    async function guardarServicio(slugName=null){
+      const enc = getEnc();
+      const name = enc.repServicio || prompt("Nombre del servicio:", enc.repServicio||"Nuevo servicio");
+      if(!name) return;
+      const sl = slugName || slug(name);
+      const payload = { encabezado: enc, equipos, firmaDataURL: sigPad.dataURL||"" };
+      await idbSet(STORE_SRV, sl, payload);
+      servicioActual = sl;
+      await listarServicios();
+      $("#selServicio").value = servicioActual;
+      alert("Servicio guardado.");
+    }
+    async function eliminarServicioActual(){
+      if(!servicioActual) return alert("Selecciona un servicio.");
+      if(!confirm("¿Eliminar este servicio?")) return;
+      await idbDelete(STORE_SRV, servicioActual);
+      servicioActual = null; equipos=[]; setEnc({}); limpiarFirma(); render(); dibujarCharts();
+      await listarServicios();
+      alert("Servicio eliminado.");
+    }
+
+    $("#selServicio").addEventListener("change", e=>{
+      if(!e.target.value) return;
+      cargarServicio(e.target.value);
+    });
+    $("#btnNuevoSrv").onclick = async ()=>{
+      servicioActual = null; equipos=[]; setEnc({}); limpiarFirma(); render(); dibujarCharts();
+      alert("Servicio nuevo listo. Completa los datos y pulsa Guardar.");
+    };
+    $("#btnGuardarSrv").onclick = ()=> guardarServicio(servicioActual);
+    $("#btnGuardarComo").onclick = ()=> guardarServicio(prompt("Guardar como (nombre):", (getEnc().repServicio||"Nuevo servicio")));
+    $("#btnEliminarSrv").onclick = eliminarServicioActual;
+
+    /* ===== Encabezado + Logo ===== */
+    function guardarEncabezado(){ /* ahora se guarda al guardar servicio */ }
+    function limpiarEncabezado(){
+      setEnc({}); limpiarLogo(); render();
+    }
+    document.getElementById('logoInput').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      if(!/^image\/(png|jpeg)$/.test(f.type)) return alert('Selecciona PNG o JPG.');
+      const r = new FileReader();
+      r.onload = ()=>{ localStorage.setItem(LOGO_KEY, r.result); setLogoPreview(r.result); cargarLogoNav(); };
+      r.readAsDataURL(f);
+    });
+    function setLogoPreview(dataURL){
+      const img = document.getElementById('logoPreview');
+      if(dataURL){ img.src = dataURL; img.style.display='block'; }
+      else { img.removeAttribute('src'); img.style.display='none'; }
+    }
+    function cargarLogoNav(){
+      const dataURL = localStorage.getItem(LOGO_KEY) || '';
+      const navLogo = document.getElementById('navLogo');
+      if (dataURL) { setLogoPreview(dataURL); navLogo.src = dataURL; } else { navLogo.removeAttribute('src'); }
+    }
+    function limpiarLogo(){ localStorage.removeItem(LOGO_KEY); setLogoPreview(''); const navLogo = document.getElementById('navLogo'); navLogo.removeAttribute('src'); }
+
+    /* ===== Firma (canvas) ===== */
+    const canvas = document.getElementById("sigCanvas");
+    const ctx = canvas.getContext("2d");
+    function limpiarFirma(){ ctx.clearRect(0,0,canvas.width, canvas.height); sigPad.dataURL=""; }
+    function pintarFirmaDesdeDataURL(d){ if(!d) return; const img=new Image(); img.onload=()=>{ ctx.clearRect(0,0,canvas.width, canvas.height); ctx.drawImage(img,0,0,canvas.width,canvas.height); }; img.src=d; }
+    function pointerPos(e){ const r=canvas.getBoundingClientRect(); const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left; const y=(e.touches?e.touches[0].clientY:e.clientY)-r.top; return {x:x*(canvas.width/r.width), y:y*(canvas.height/r.height)};}
+    function startDraw(e){ sigPad.drawing=true; const p=pointerPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); e.preventDefault();}
+    function draw(e){ if(!sigPad.drawing) return; const p=pointerPos(e); ctx.lineTo(p.x,p.y); ctx.strokeStyle="#111"; ctx.lineWidth=2; ctx.lineCap="round"; ctx.stroke(); e.preventDefault();}
+    function endDraw(){ if(!sigPad.drawing) return; sigPad.drawing=false; sigPad.dataURL = canvas.toDataURL("image/png"); }
+    canvas.addEventListener("mousedown", startDraw); canvas.addEventListener("mousemove", draw); window.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, {passive:false}); canvas.addEventListener("touchmove", draw, {passive:false}); canvas.addEventListener("touchend", endDraw);
+
+    /* ===== Render ===== */
+    function actualizarHeroStats(){
+      document.getElementById('statTotal').textContent = equipos.length;
+      document.getElementById('statSum').textContent = equipos.reduce((s,e)=>s+toInt(e.cantidad),0);
+    }
+    function render(){
+      const filtro = ($('#busqueda').value || '').toLowerCase().trim();
+      const filtrados = equipos.filter(e => Object.values(e).some(v => (v??'').toString().toLowerCase().includes(filtro)));
+      filtrados.sort((a,b)=>{
+        const A = (a[orden.campo]??'').toString().toLowerCase();
+        const B = (b[orden.campo]??'').toString().toLowerCase();
+        let cmp = 0;
+        if (orden.campo==='cantidad'){ cmp = (Number(a.cantidad)||0) - (Number(b.cantidad)||0); }
+        else { cmp = A.localeCompare(B, 'es', {numeric:true, sensitivity:'base'}); }
+        return orden.dir==='asc' ? cmp : -cmp;
+      });
+
+      actualizarHeroStats();
+      document.getElementById('statShown').textContent = filtrados.length;
+      document.getElementById('statAll').textContent = equipos.length;
+
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      filtrados.forEach((e,i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="text-center">${i+1}</td>
+          <td>${e.nombre||''}</td>
+          <td>${e.serie||'' ? `<span class="chip">${e.serie}</span>`:''}</td>
+          <td>${e.color||''}</td>
+          <td>${e.marca||''}</td>
+          <td class="text-end">${e.cantidad??1}</td>
+          <td>${e.modelo||''}</td>
+          <td>${e.categoria||''}</td>
+          <td>${e.estado||''}</td>
+          <td>${e.foto?`<img class="thumb" src="${e.foto}" alt="foto">`:''}</td>
+          <td class="text-center">
+            <button class="btn btn-sm btn-outline-danger" title="Eliminar" onclick="eliminarEquipo(${equipos.indexOf(e)})">
+              <i class="fa-regular fa-trash-can"></i>
+            </button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', ()=>{
+      document.querySelectorAll('th.sortable').forEach(th=>{
+        th.style.cursor='pointer';
+        th.addEventListener('click', ()=>{
+          const campo = th.getAttribute('data-sort');
+          if (orden.campo===campo){ orden.dir = (orden.dir==='asc'?'desc':'asc'); }
+          else { orden.campo=campo; orden.dir='asc'; }
+          render();
+        });
+      });
+    });
+
+    /* ===== Charts ===== */
+    let chartCat=null, chartEst=null;
+    function dibujarCharts(){
+      const porCat = {}; const porEst = {};
+      equipos.forEach(e=>{ porCat[e.categoria||'Otro']=(porCat[e.categoria||'Otro']||0)+toInt(e.cantidad||1);
+                           porEst[e.estado||'Disponible']=(porEst[e.estado||'Disponible']||0)+toInt(e.cantidad||1); });
+      const catLabels = Object.keys(porCat), catData = Object.values(porCat);
+      const estLabels = Object.keys(porEst), estData = Object.values(porEst);
+
+      if(chartCat) chartCat.destroy();
+      if(chartEst) chartEst.destroy();
+      chartCat = new Chart(document.getElementById('chartCat'), { type:'bar', data:{ labels:catLabels, datasets:[{label:'Por Categoría', data:catData}] }, options:{ responsive:true, plugins:{legend:{display:false}} }});
+      chartEst = new Chart(document.getElementById('chartEstado'), { type:'bar', data:{ labels:estLabels, datasets:[{label:'Por Estado', data:estData}] }, options:{ responsive:true, plugins:{legend:{display:false}} }});
+    }
+
+    /* ===== CRUD ===== */
+    function eliminarEquipo(idx){
+      if (!confirm('¿Eliminar este equipo?')) return;
+      equipos.splice(idx,1); render(); dibujarCharts();
+    }
+
+    document.getElementById('formulario').addEventListener('submit', e=>{
+      e.preventDefault();
+      const f = e.target;
+      const equipo = {
+        nombre: f.nombre.value.trim(),
+        marca: f.marca.value.trim(),
+        modelo: f.modelo.value.trim(),
+        serie:  f.serie.value.trim(),
+        color:  f.color.value.trim(),
+        cantidad: Math.max(1, Number(f.cantidad.value||1)),
+        categoria: f.categoria.value,
+        estado: f.estado.value,
+        foto: ""
+      };
+      if(!equipo.nombre) return alert('Nombre es obligatorio.');
+
+      // Foto opcional
+      const file = f.foto.files?.[0];
+      if(file){
+        const reader = new FileReader();
+        reader.onload = ()=>{ equipo.foto = reader.result; postAdd(); };
+        reader.readAsDataURL(file);
+      }else{
+        postAdd();
+      }
+
+      const postAdd = ()=>{
+        // Alerta por serie duplicada si viene serie
+        if(equipo.serie){
+          const dup = equipos.find(e => (e.serie||'').trim() && e.serie.trim()===equipo.serie.trim());
+          if(dup && !confirm("Existe otra herramienta con la misma serie. ¿Continuar?")) return;
+        }
+
+        equipos.push(equipo); render(); dibujarCharts();
+
+        // QR del equipo
+        document.getElementById('qrcode').innerHTML='';
+        new QRCode(document.getElementById('qrcode'), {text: JSON.stringify(equipo), width:180, height:180});
+        const btn = document.getElementById('descargarQR'); btn.classList.remove('d-none');
+        btn.onclick = ()=>{
+          const img = document.querySelector('#qrcode img') || document.querySelector('#qrcode canvas');
+          const url = img?.src || img?.toDataURL?.('image/png'); if(!url) return alert('No se pudo descargar el QR.');
+          const a = document.createElement('a'); a.href=url; a.download='qr_equipo.png'; a.click();
+        };
+        f.reset(); f.cantidad.value=1;
+      }
+    });
+
+    /* ===== Búsqueda ===== */
+    document.getElementById('busqueda').addEventListener('input', render);
+
+    /* ===== QR Manual & Cámara ===== */
+    function registrarDesdeQRManual(){
+      const s = document.getElementById('qrManual').value.trim();
+      try{
+        const obj = JSON.parse(s);
+        if(obj && Array.isArray(obj.equipos) && obj.encabezado){ // servicio completo
+          equipos = obj.equipos.map(e=>({...e, cantidad:Math.max(1,Number(e.cantidad||1))}));
+          setEnc(obj.encabezado); render(); dibujarCharts();
+          alert('¡Servicio cargado desde JSON!');
+        }else if(obj && obj.nombre){ // equipo
+          const eq = obj; eq.cantidad = Math.max(1, Number(eq.cantidad||1));
+          equipos.push(eq); render(); dibujarCharts();
+          alert('¡Equipo registrado desde QR manual!');
+        }else{
+          alert('JSON no reconocido.');
+        }
+        document.getElementById('qrManual').value='';
+      }catch{ alert('Formato inválido. Pega el JSON del QR.'); }
+    }
+
+    let scanner=null;
+    async function iniciarEscaner(){
+      if (scanner) return;
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+        alert('La cámara requiere HTTPS o localhost.');
+        return;
+      }
+      scanner = new Html5Qrcode('reader');
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 250 },
+          (decodedText) => {
+            try {
+              const obj = JSON.parse(decodedText);
+              if(obj && Array.isArray(obj.equipos) && obj.encabezado){ // servicio
+                equipos = obj.equipos.map(e=>({...e, cantidad:Math.max(1,Number(e.cantidad||1))}));
+                setEnc(obj.encabezado); render(); dibujarCharts();
+                alert("¡Servicio cargado desde cámara!");
+              }else{
+                const eq = obj; eq.cantidad = Math.max(1, Number(eq.cantidad||1));
+                equipos.push(eq); render(); dibujarCharts();
+                alert("¡Equipo registrado desde cámara!");
+              }
+              detenerEscaner();
+            }catch{ alert("QR inválido."); }
+          }
+        );
+        document.body.classList.add('scanner-active');
+      } catch (err) {
+        console.error("Error al iniciar cámara:", err);
+        alert("No se pudo iniciar la cámara. Revisa permisos y conexión HTTPS.");
+        scanner = null;
+      }
+    }
+    function detenerEscaner(){
+      if(scanner){
+        scanner.stop().then(()=>{
+          scanner.clear(); scanner=null;
+          document.body.classList.remove('scanner-active');
+        }).catch(()=>{
+          scanner=null;
+          document.body.classList.remove('scanner-active');
+        });
+      }
+    }
+
+    // QR del servicio
+    document.getElementById('qrServicio').onclick = ()=>{
+      const enc = getEnc();
+      const payload = { equipos, encabezado: enc };
+      const json = JSON.stringify(payload);
+      document.getElementById('qrcode').innerHTML='';
+      new QRCode(document.getElementById('qrcode'), {text: json, width:240, height:240});
+      const btn = document.getElementById('descargarQR'); btn.classList.remove('d-none');
+      btn.onclick = ()=>{
+        const img = document.querySelector('#qrcode img') || document.querySelector('#qrcode canvas');
+        const url = img?.src || img?.toDataURL?.('image/png'); if(!url) return alert('No se pudo descargar el QR.');
+        const a = document.createElement('a'); a.href=url; a.download='qr_servicio.png'; a.click();
+      };
+    };
+
+    /* ===== CSV ===== */
+    function exportarCSV(){
+      if(!equipos.length) return alert('No hay equipos.');
+      const head = "Nombre,Serie,Color,Marca,Cantidad,Modelo,Categoria,Estado";
+      const rows = equipos.map(e => [e.nombre,e.serie||'',e.color||'',e.marca||'',e.cantidad||1,e.modelo||'',e.categoria||'',e.estado||''].map(v=>`"${(v??'')}"`).join(',')).join('\n');
+      const nombreServicio = (getEnc().repServicio||'');
+      const fname = (nombreServicio ? slug(nombreServicio)+'_' : '') + 'herramientas.csv';
+      descargarBlob(head+'\n'+rows,'text/csv;charset=utf-8',fname);
+    }
+
+    document.getElementById('inputCSV').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      if(!/\.csv$/i.test(f.name)) return alert('Archivo .csv inválido.');
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const texto = r.result.toString().replace(/\r/g,'\n').replace(/\n\n+/g,'\n');
+          const sep = (texto.split('\n')[0].includes(';')) ? ';' : ',';
+          const lineas = texto.split('\n').map(l=>l.trim()).filter(Boolean);
+          if(!lineas.length) throw new Error('CSV vacío.');
+          const headers = lineas[0].split(sep).map(h=>h.replace(/^"|"$/g,'').trim().toLowerCase());
+          const idx = { nombre: headers.indexOf('nombre'), serie: headers.indexOf('serie'),
+                        color: headers.indexOf('color'), marca: headers.indexOf('marca'),
+                        cantidad: headers.indexOf('cantidad'), modelo: headers.indexOf('modelo'),
+                        categoria: headers.indexOf('categoria'), estado: headers.indexOf('estado') };
+          if(idx.nombre===-1) throw new Error('Falta encabezado: Nombre (mínimo requerido)');
+          const nuevos = [];
+          for(let i=1;i<lineas.length;i++){
+            const cols = lineas[i].split(sep).map(v=>v.replace(/^"|"$/g,'').trim());
+            if(!cols[idx.nombre]) continue;
+            nuevos.push({
+              nombre: cols[idx.nombre]||'', serie: (idx.serie>-1?cols[idx.serie]:'')||'',
+              color: (idx.color>-1?cols[idx.color]:'')||'', marca: (idx.marca>-1?cols[idx.marca]:'')||'',
+              cantidad: Math.max(1, Number((idx.cantidad>-1?cols[idx.cantidad]:'1')||'1')),
+              modelo: (idx.modelo>-1?cols[idx.modelo]:'')||'',
+              categoria: (idx.categoria>-1?cols[idx.categoria]:'')||'',
+              estado: (idx.estado>-1?cols[idx.estado]:'Disponible')||'Disponible'
+            });
+          }
+          if(!nuevos.length) throw new Error('No se encontraron filas válidas.');
+          const reemplazar = document.getElementById('chkReemplazar').checked;
+          let add=0, dup=0;
+          if(reemplazar){ equipos = []; }
+          nuevos.forEach(eq=>{
+            const existe = equipos.some(e => e.nombre===eq.nombre && e.marca===eq.marca && e.modelo===eq.modelo && e.serie===eq.serie && e.color===eq.color && Number(e.cantidad)===Number(eq.cantidad));
+            if(!existe){ equipos.push(eq); add++; } else dup++;
+          });
+          render(); dibujarCharts();
+          alert(`CSV cargado.\nAgregados: ${add}\nDuplicados: ${dup}${reemplazar?'\n(MODO REEMPLAZAR ACTIVADO)':''}`);
+        }catch(err){ alert('Error: '+err.message); }
+        e.target.value='';
+      };
+      r.readAsText(f);
+    });
+
+    /* ===== XML (general) ===== */
+    function exportarXML(){
+      if(!equipos.length) return alert('No hay equipos.');
+      const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
+      let body = '<Herramientas>\n';
+      for(const e of equipos){
+        body += '  <Herramienta>\n';
+        body += `    <Nombre>${xmlEscape(e.nombre)}</Nombre>\n`;
+        body += `    <Marca>${xmlEscape(e.marca||'')}</Marca>\n`;
+        body += `    <Modelo>${xmlEscape(e.modelo||'')}</Modelo>\n`;
+        body += `    <Serie>${xmlEscape(e.serie||'')}</Serie>\n`;
+        body += `    <Color>${xmlEscape(e.color||'')}</Color>\n`;
+        body += `    <Cantidad>${xmlEscape(String(e.cantidad??1))}</Cantidad>\n`;
+        body += `    <Categoria>${xmlEscape(e.categoria||'')}</Categoria>\n`;
+        body += `    <Estado>${xmlEscape(e.estado||'')}</Estado>\n`;
+        body += '  </Herramienta>\n';
+      }
+      body += '</Herramientas>\n';
+
+      const xml = header + prettyXMLString(body);
+      const nombreServicio = (getEnc().repServicio||'');
+      const fname = (nombreServicio ? slug(nombreServicio)+'_' : '') + 'herramientas.xml';
+      descargarBlob(xml,'text/xml;charset=utf-8',fname);
+    }
+
+    /* ===== XML del servicio (corregido) ===== */
+    function exportarXMLServicio(){
+      if(!equipos.length) return alert('No hay equipos.');
+
+      const enc = getEnc();
+      const servicio = (enc.repServicio||'').trim();
+      if(!servicio) return alert('Escribe el "Nombre del servicio" antes de exportar.');
+
+      const fechaSel = enc.repFecha || '';
+      const fecha = fechaSel ? new Date(fechaSel+'T00:00:00').toISOString().slice(0,10) : new Date().toISOString().slice(0,10);
+
+      const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
+      let body = `<Servicio nombre="${xmlEscape(servicio)}" fecha="${xmlEscape(fecha)}">\n`;
+      body += '  <Meta>\n';
+      body += `    <Empresa>${xmlEscape(enc.repEmpresa||'MATRIVSA S.A. de C.V.')}</Empresa>\n`;
+      body += `    <Direccion>${xmlEscape(enc.repDireccion||'')}</Direccion>\n`;
+      body += `    <Reviso>${xmlEscape(enc.repReviso||'')}</Reviso>\n`;
+      body += `    <Autorizo>${xmlEscape(enc.repAutorizo||'')}</Autorizo>\n`;
+      body += '  </Meta>\n';
+      body += '  <Herramientas>\n';
+      for(const e of equipos){
+        body += '    <Herramienta>\n';
+        body += `      <Nombre>${xmlEscape(e.nombre)}</Nombre>\n`;
+        body += `      <Marca>${xmlEscape(e.marca||'')}</Marca>\n`;
+        body += `      <Modelo>${xmlEscape(e.modelo||'')}</Modelo>\n`;
+        body += `      <Serie>${xmlEscape(e.serie||'')}</Serie>\n`;
+        body += `      <Color>${xmlEscape(e.color||'')}</Color>\n`;
+        body += `      <Cantidad>${xmlEscape(String(e.cantidad??1))}</Cantidad>\n`;
+        body += `      <Categoria>${xmlEscape(e.categoria||'')}</Categoria>\n`;
+        body += `      <Estado>${xmlEscape(e.estado||'')}</Estado>\n`;
+        body += '    </Herramienta>\n';
+      }
+      body += '  </Herramientas>\n';
+      body += '</Servicio>\n';
+
+      const xml = header + prettyXMLString(body);
+      const fname = slug(servicio) + '_servicio.xml';
+      descargarBlob(xml,'text/xml;charset=utf-8',fname);
+    }
+
+    /* ===== JSON del servicio ===== */
+    function exportarJSONServicio(){
+      if(!equipos.length) return alert('No hay equipos.');
+      const payload = { equipos, encabezado: getEnc(), firmaDataURL: sigPad.dataURL||"" };
+      const svc = getEnc().repServicio || 'servicio';
+      descargarBlob(JSON.stringify(payload,null,2), 'application/json;charset=utf-8', `${slug(svc)}_servicio.json`);
+    }
+    document.getElementById('inputJSON').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const obj = JSON.parse(r.result);
+          if(!obj || !Array.isArray(obj.equipos) || !obj.encabezado) throw new Error("JSON inválido.");
+          equipos = obj.equipos.map(e=>({...e, cantidad:Math.max(1,Number(e.cantidad||1))}));
+          setEnc(obj.encabezado); if(obj.firmaDataURL){ sigPad.dataURL=obj.firmaDataURL; pintarFirmaDesdeDataURL(sigPad.dataURL); }
+          render(); dibujarCharts();
+          alert("Servicio cargado desde JSON.");
+        }catch(err){ alert('Error: '+err.message); }
+        e.target.value='';
+      };
+      r.readAsText(f);
+    });
+
+    /* ===== Importar XML (general o de servicio) ===== */
+    document.getElementById('inputXML').addEventListener('change', e=>{
+      const f = e.target.files?.[0]; if(!f) return;
+      if(!/\.xml$/i.test(f.name)) return alert('Archivo .xml inválido.');
+      const r=new FileReader();
+      r.onload=()=>{
+        try{
+          const xml = new DOMParser().parseFromString(r.result,'application/xml');
+          if(xml.querySelector('parsererror')) throw new Error('XML mal formado.');
+          let list = [];
+
+          // general
+          const general = xml.getElementsByTagName('Herramienta');
+          if(general && general.length){
+            list = [...general].map(n=>({
+              nombre: n.querySelector('Nombre')?.textContent?.trim()||'',
+              marca:  n.querySelector('Marca')?.textContent?.trim()||'',
+              modelo: n.querySelector('Modelo')?.textContent?.trim()||'',
+              serie:  n.querySelector('Serie')?.textContent?.trim()||'',
+              color:  n.querySelector('Color')?.textContent?.trim()||'',
+              cantidad: Math.max(1, Number(n.querySelector('Cantidad')?.textContent?.trim()||'1')),
+              categoria: n.querySelector('Categoria')?.textContent?.trim()||'',
+              estado: n.querySelector('Estado')?.textContent?.trim()||'Disponible'
+            })).filter(x=>x.nombre);
+          }
+          // del servicio
+          const servicioNode = xml.querySelector('Servicio');
+          if(servicioNode && servicioNode.querySelectorAll('Herramienta').length){
+            const nombreServicio = servicioNode.getAttribute('nombre') || '';
+            if(nombreServicio){ document.getElementById('repServicio').value = nombreServicio; }
+            const hs = [...servicioNode.querySelectorAll('Herramienta')].map(n=>({
+              nombre: n.querySelector('Nombre')?.textContent?.trim()||'',
+              marca:  n.querySelector('Marca')?.textContent?.trim()||'',
+              modelo: n.querySelector('Modelo')?.textContent?.trim()||'',
+              serie:  n.querySelector('Serie')?.textContent?.trim()||'',
+              color:  n.querySelector('Color')?.textContent?.trim()||'',
+              cantidad: Math.max(1, Number(n.querySelector('Cantidad')?.textContent?.trim()||'1')),
+              categoria: n.querySelector('Categoria')?.textContent?.trim()||'',
+              estado: n.querySelector('Estado')?.textContent?.trim()||'Disponible'
+            })).filter(x=>x.nombre);
+            if(hs.length){ list = hs; }
+          }
+
+          if(!list.length) throw new Error('No se encontraron herramientas en el XML.');
+
+          const reemplazar = document.getElementById('chkReemplazar').checked;
+          let add=0, dup=0;
+          if(reemplazar){ equipos = []; }
+          list.forEach(eq=>{
+            const existe = equipos.some(e => e.nombre===eq.nombre && e.marca===eq.marca && e.modelo===eq.modelo && e.serie===eq.serie && e.color===eq.color && Number(e.cantidad)===Number(eq.cantidad));
+            if(!existe){ equipos.push(eq); add++; } else dup++;
+          });
+          render(); dibujarCharts();
+          alert(`XML cargado.\nAgregados: ${add}\nDuplicados: ${dup}${reemplazar?'\n(MODO REEMPLAZAR ACTIVADO)':''}`);
+        }catch(err){ alert('Error: '+err.message); }
+        e.target.value='';
+      };
+      r.readAsText(f);
+    });
+
+    /* ===== Compartir ===== */
+    async function compartirServicio(){
+      const enc = getEnc();
+      const payload = { equipos, encabezado: enc, firmaDataURL: sigPad.dataURL||"" };
+      const svc = enc.repServicio || 'servicio';
+      const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+      const file = new File([blob], `${slug(svc)}_servicio.json`, {type:'application/json'});
+
+      if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+        try{
+          await navigator.share({ title: svc, text: `Servicio: ${svc}`, files:[file] });
+        }catch(e){ /* cancelado */ }
+      }else{
+        descargarBlob(await blob.text(), 'application/json;charset=utf-8', file.name);
+        alert("Tu navegador no soporta compartir archivos. Se descargó el JSON para que lo envíes por WhatsApp/Correo.");
+      }
+    }
+
+    /* ===== PDF ===== */
+    function exportarPDF(){
+      if(!equipos.length) return alert('No hay equipos registrados.');
+      const datos = [...equipos].sort((a,b)=>{
+        const A = (a[orden.campo]??'').toString().toLowerCase();
+        const B = (b[orden.campo]??'').toString().toLowerCase();
+        let cmp = (orden.campo==='cantidad') ? (Number(a.cantidad)-Number(b.cantidad)) : A.localeCompare(B,'es',{numeric:true});
+        return orden.dir==='asc' ? cmp : -cmp;
+      });
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'letter' });
+
+      const logoData = localStorage.getItem(LOGO_KEY);
+
+      if (logoData){ try{ doc.addImage(logoData, 14, 8, 24, 24); }catch{} }
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(16);
+      doc.text('REGISTRO DE HERRAMIENTAS', 139.7, 14, { align:'center' });
+
+      const enc = getEnc();
+      const nombre = (enc.repNombre||'').trim();
+      const empresa = (enc.repEmpresa||'MATRIVSA S.A. de C.V.').trim();
+      const direccion = (enc.repDireccion||'').trim();
+      const fechaSel = (enc.repFecha||'');
+      const reviso = (enc.repReviso||'').trim();
+      const autorizo = (enc.repAutorizo||'').trim();
+      const notas = (enc.repNotas||'').trim();
+      const servicio = (enc.repServicio||'').trim();
+      const fecha = fechaSel ? new Date(fechaSel+'T00:00:00').toLocaleDateString('es-ES') : new Date().toLocaleDateString('es-ES');
+
+      const leftX = logoData ? 42 : 14;
+      doc.setFont('helvetica','normal'); doc.setFontSize(10);
+      doc.text(`Nombre: ${nombre || '____________________'}`, leftX, 16);
+      doc.text(`Empresa: ${empresa || '____________________'}`, leftX, 22);
+      doc.text(`Dirección: ${direccion || '____________________'}`, leftX, 28);
+      if (servicio) doc.text(`Servicio: ${servicio}`, 270-14, 22, { align:'right' });
+      doc.text(`Fecha: ${fecha}`, 270-14, 16, { align:'right' });
+
+      const head = [['NOMBRE','SERIE','COLOR','MARCA','CANTIDAD','MODELO','CATEGORÍA','ESTADO']];
+      const body = datos.map(e => [e.nombre??'', e.serie??'', e.color??'', e.marca??'', String(e.cantidad??1), e.modelo??'', e.categoria??'', e.estado??'']);
+      doc.autoTable({
+        head, body,
+        startY: 36,
+        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 1.6, overflow: 'linebreak' },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255, halign: 'center' },
+        columnStyles: { 0: { cellWidth: 60 }, 1: { cellWidth: 35 }, 2: { cellWidth: 24 }, 3: { cellWidth: 34 }, 4: { cellWidth: 20, halign:'right' }, 5: { cellWidth: 40 }, 6: { cellWidth: 30 }, 7: { cellWidth: 30 } },
+        margin: { left:14, right:14 },
+        didDrawPage: () => {
+          const pg = doc.internal.getNumberOfPages();
+          const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
+          doc.setFont('helvetica','normal'); doc.setFontSize(8);
+          doc.text('MATRIVSA S.A. de C.V. · Departamento de Servicio', w/2, h-10, { align:'center' });
+          doc.text(`Página ${pg}`, 14, h-10);
+        }
+      });
+
+      let y = doc.lastAutoTable.finalY || 36;
+      const pageH = doc.internal.pageSize.getHeight();
+      if (y + 80 > pageH - 14){ doc.addPage(); y = 20; }
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(11);
+      doc.text('Observaciones / Notas', 14, y + 10);
+      doc.setDrawColor(180);
+      doc.rect(14, y + 12, doc.internal.pageSize.getWidth()-28, 22);
+      if (notas){
+        doc.setFont('helvetica','normal'); doc.setFontSize(9);
+        doc.text(doc.splitTextToSize(notas, doc.internal.pageSize.getWidth()-32), 16, y + 17);
+      }
+
+      const total = equipos.length;
+      const sum = equipos.reduce((s,e)=>s+(Number(e.cantidad)||0),0);
+      doc.setFont('helvetica','bold'); doc.setFontSize(10);
+      doc.text(`Total de registros: ${total}`, 14, y + 40);
+      doc.text(`Cantidad acumulada: ${sum}`, 80, y + 40);
+
+      // Firmas
+      const colW = (doc.internal.pageSize.getWidth()-28)/4;
+      const baseY = y + 60;
+      function firma(x, titulo, nombreFirma){
+        doc.setFont('helvetica','normal'); doc.setFontSize(9);
+        doc.text(titulo, x, baseY);
+        doc.line(x, baseY + 18, x + colW - 8, baseY + 18);
+        doc.setFont('helvetica','bold'); if (nombreFirma) doc.text(nombreFirma, x + 2, baseY + 15);
+      }
+      firma(14,            'Entregó', nombre);
+      firma(14 + colW,     'Recibió', empresa);
+      firma(14 + colW*2,   'Revisó',  reviso);
+      firma(14 + colW*3,   'Autorizó', autorizo);
+
+      // Firma dibujada (si existe)
+      if(sigPad.dataURL){
+        try{ doc.addImage(sigPad.dataURL, 14 + colW, baseY + 4, 42, 12); }catch{}
+      }
+
+      const nombreServicio = servicio ? slug(servicio)+'_' : '';
+      doc.save(`${nombreServicio}registro_herramientas.pdf`);
+    }
+
+    /* ===== Inicio ===== */
+    (async ()=>{
+      setEnc({}); cargarLogoNav();
+      await listarServicios();
+      const last = localStorage.getItem("srv_last");
+      if(last){ cargarServicio(last); } else { render(); dibujarCharts(); }
+    })();
+
+  </script>
+</body>
+</html>
